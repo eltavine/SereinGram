@@ -31,6 +31,7 @@
 
 let
   tgOwtSrc = fetchurl {
+    name = "tg_owt.tar.gz";
     url = "https://codeload.github.com/desktop-app/tg_owt/tar.gz/a9aea5d1b0bb02a9646941906d671186e9b8bace";
     sha256 = "424ef9984029607ad11a5d7b857b0be0b8fab31c97e2216fd3f9ffcad18f3704";
   };
