@@ -11,6 +11,7 @@
   cargo,
   rustc,
   telegram-desktop,
+  libpulseaudio,
   pango,
   src,
   version ? null,
@@ -68,10 +69,13 @@ let
         rustc
       ];
 
-      # The upstream recipe adds these two for its own package name only.
+      # The upstream recipe adds these for its own package name or newer WebRTC loopback.
       buildInputs =
         previousAttrs.buildInputs
-        ++ lib.optionals stdenv.hostPlatform.isLinux [ pango ]
+        ++ lib.optionals stdenv.hostPlatform.isLinux [
+          libpulseaudio
+          pango
+        ]
         ++ [ rustLibraries ];
 
       cmakeFlags =

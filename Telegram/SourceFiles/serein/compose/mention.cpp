@@ -21,6 +21,7 @@
 #include <QtCore/QPointer>
 #include <QtGui/QTextCursor>
 #include <QtGui/QTextDocument>
+#include <QtWidgets/QMenu>
 
 namespace Serein::Compose {
 namespace {

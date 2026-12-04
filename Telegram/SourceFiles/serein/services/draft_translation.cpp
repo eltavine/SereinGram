@@ -12,6 +12,8 @@
 #include "ui/widgets/fields/input_field.h"
 #include "ui/widgets/popup_menu.h"
 
+#include <QtWidgets/QMenu>
+
 namespace Serein {
 namespace {
 
