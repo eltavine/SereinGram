@@ -96,7 +96,7 @@ void Probe::start(int index) {
 		};
 		raw->connect(raw, &Connection::disconnected, failed);
 		raw->connect(raw, &Connection::error, failed);
-		raw->connectToServer(host, port, secret, dcId, false);
+		raw->connectToServer(host, port, secret, dcId);
 	};
 	if (_proxy.type == MTP::ProxyData::Type::Mtproto) {
 		connect(_proxy.host, _proxy.port, _proxy.secretFromMtprotoPassword());
