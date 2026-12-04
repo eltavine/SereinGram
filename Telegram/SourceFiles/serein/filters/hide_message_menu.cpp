@@ -47,8 +47,9 @@ void InsertHideMessageAction(
 	const auto hidden = Filters::HiddenMessageSet(
 		ForAccount(session).Get(Filters::kHiddenMessages)
 	).contains(tokens.front());
-	const auto action = Ui::Menu::CreateAction(
-		menu,
+	auto widget = base::make_unique_q<Ui::Menu::Action>(
+		menu->menu(),
+		menu->menu()->st(),
 		(hidden
 			? tr::lng_serein_menu_show_message(tr::now)
 			: tr::lng_serein_menu_hide_message(tr::now)),
@@ -60,11 +61,7 @@ void InsertHideMessageAction(
 			if (!options.Set(Filters::kHiddenMessages, updated)) {
 				LOG(("Serein: could not store the hidden messages."));
 			}
-		}));
-	auto widget = base::make_unique_q<Ui::Menu::Action>(
-		menu->menu(),
-		menu->menu()->st(),
-		action,
+		}),
 		&st::menuIconCaptionHide,
 		&st::menuIconCaptionHide);
 	Menu::Tag(

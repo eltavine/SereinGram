@@ -50,12 +50,18 @@ def gnu_sed():
 
 class PatchDockerfileTest(unittest.TestCase):
     def test_keeps_native_rust_and_fixes_rnnoise(self):
-        text = patch_dockerfile.patch(DOCKERFILE, "arm64")
-        self.assertNotIn("x86_64-unknown-linux-gnu", text)
-        self.assertNotIn("--target", text)
-        self.assertIn("target/release/libtdesktop_rust.a", text)
-        self.assertIn("cd rnnoise\nsed -i ", text)
-        self.assertLess(text.index("sed -i "), text.index("./autogen.sh"))
+        for artifact in (
+            "target/release/libtdesktop_rust.a",
+            "$CARGO_TARGET_DIR/release/libtdesktop_rust.a",
+        ):
+            with self.subTest(artifact=artifact):
+                dockerfile = DOCKERFILE.replace("target/release/libtdesktop_rust.a", artifact)
+                text = patch_dockerfile.patch(dockerfile, "arm64")
+                self.assertNotIn("x86_64-unknown-linux-gnu", text)
+                self.assertNotIn("--target", text)
+                self.assertIn(artifact, text)
+                self.assertIn("cd rnnoise\nsed -i ", text)
+                self.assertLess(text.index("sed -i "), text.index("./autogen.sh"))
 
     def test_checks_expat_on_both_architectures(self):
         for arch in ("x86_64", "arm64"):

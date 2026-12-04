@@ -75,9 +75,9 @@ void InsertForwardActions(
 	}
 	const auto showOptions = Visible(ReadVisibility(ForDevice().Get(kMenuConfig),
 		ActionId::ForwardWithoutQuote), QGuiApplication::keyboardModifiers() & Qt::AltModifier);
-	for (const auto &action : menu->actions()) {
+	for (const auto &action : menu->items()) {
 		if (showOptions && action->text() == tr::lng_context_forward_msg(tr::now)) {
-			Fill(menu->ensureSubmenu(action, menu->st()), controller, item->fullId(), false);
+			Fill(menu->ensureSubmenu(action.get(), menu->st()), controller, item->fullId(), false);
 			break;
 		}
 	}

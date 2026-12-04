@@ -335,17 +335,18 @@ void InsertAction(
 	if (!AllAvailable(controller, ids)) {
 		return;
 	}
-	const auto action = Ui::Menu::CreateAction(menu,
+	auto widget = base::make_unique_q<Ui::Menu::Action>(
+		menu->menu(),
+		menu->menu()->st(),
 		tr::lng_serein_snapshot(tr::now),
 		crl::guard(controller, [=] {
 			controller->show(Box(SnapshotBox, controller, ids));
-		}));
-	auto widget = base::make_unique_q<Ui::Menu::Action>(
-		menu->menu(), menu->menu()->st(), action,
-		&st::menuIconSaveImage, &st::menuIconSaveImage);
-	auto position = int(menu->actions().size());
+		}),
+		&st::menuIconSaveImage,
+		&st::menuIconSaveImage);
+	auto position = int(menu->items().size());
 	for (auto index = 0; index != position; ++index) {
-		const auto tag = menu->actions()[index]->property("sereinMenuActionId");
+		const auto tag = menu->items()[index]->property("sereinMenuActionId");
 		if (tag.isValid() && tag.toInt() == int(Menu::ActionId::Delete)) {
 			position = index;
 			break;

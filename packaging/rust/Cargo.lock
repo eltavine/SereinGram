@@ -1467,6 +1467,8 @@ checksum = "55937e1799185b12863d447f42597ed69d9928686b8d88a1df17376a097d8369"
 name = "tdesktop_rust"
 version = "0.1.0"
 dependencies = [
+ "tinyasr",
+ "tinylid",
  "tlottie",
  "wallet-engine",
 ]
@@ -1512,6 +1514,14 @@ dependencies = [
  "quote",
  "syn 2.0.119",
 ]
+
+[[package]]
+name = "tinyasr"
+version = "0.1.0"
+
+[[package]]
+name = "tinylid"
+version = "0.1.0"
 
 [[package]]
 name = "tinystr"

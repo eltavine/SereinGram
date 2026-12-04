@@ -22,19 +22,16 @@ void InsertDetailsAction(
 		return;
 	}
 	const auto itemId = item->fullId();
-	const auto action = Ui::Menu::CreateAction(
-		menu,
+	auto widget = base::make_unique_q<Ui::Menu::Action>(
+		menu->menu(),
+		menu->menu()->st(),
 		tr::lng_serein_menu_details(tr::now),
 		crl::guard(controller, [=] {
 			const auto current = controller->session().data().message(itemId);
 			if (current) {
 				ShowMessageDetails(controller, current);
 			}
-		}));
-	auto widget = base::make_unique_q<Ui::Menu::Action>(
-		menu->menu(),
-		menu->menu()->st(),
-		action,
+		}),
 		&st::menuIconInfo,
 		&st::menuIconInfo);
 	Menu::Tag(

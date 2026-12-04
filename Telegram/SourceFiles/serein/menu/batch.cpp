@@ -199,14 +199,15 @@ void BatchBox(
 }
 
 int EndPosition(not_null<Ui::PopupMenu*> menu) {
-	for (auto index = 0; index != int(menu->actions().size()); ++index) {
-		const auto value = menu->actions()[index]->property(kActionIdProperty);
+	const auto &items = menu->items();
+	for (auto index = 0; index != int(items.size()); ++index) {
+		const auto value = items[index]->property(kActionIdProperty);
 		if (value.isValid()
 			&& value.toInt() == static_cast<int>(ActionId::Delete)) {
 			return index;
 		}
 	}
-	return int(menu->actions().size());
+	return int(items.size());
 }
 
 void Insert(
@@ -215,11 +216,15 @@ void Insert(
 		ActionId id,
 		const QString &text,
 		Fn<void()> callback) {
-	const auto action = Ui::Menu::CreateAction(menu, text, std::move(callback));
 	const auto icon = (id == ActionId::Batch)
 		? &st::menuIconCopy : &st::menuIconSelect;
 	auto widget = base::make_unique_q<Ui::Menu::Action>(
-		menu->menu(), menu->menu()->st(), action, icon, icon);
+		menu->menu(),
+		menu->menu()->st(),
+		text,
+		std::move(callback),
+		icon,
+		icon);
 	Tag(menu->insertAction(position, std::move(widget)), id);
 }
 

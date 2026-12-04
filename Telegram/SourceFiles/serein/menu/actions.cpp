@@ -7,7 +7,6 @@
 #include "lang/lang_keys.h"
 #include "ui/widgets/popup_menu.h"
 
-#include <QtGui/QAction>
 #include <QtGui/QGuiApplication>
 
 #include <optional>
@@ -58,7 +57,7 @@ using UpstreamTexts = std::vector<std::pair<QString, ActionId>>;
 }
 
 [[nodiscard]] std::optional<ActionId> ActionOf(
-		not_null<QAction*> action,
+		not_null<Ui::Menu::ItemBase*> action,
 		const UpstreamTexts &texts) {
 	const auto value = action->property(kActionIdProperty);
 	if (value.isValid()) {
@@ -80,15 +79,16 @@ using UpstreamTexts = std::vector<std::pair<QString, ActionId>>;
 int DeleteActionIndex(Ui::PopupMenu *menu) {
 	Expects(menu != nullptr);
 	const auto texts = CollectUpstreamTexts();
-	for (auto index = 0; index != int(menu->actions().size()); ++index) {
-		if (ActionOf(menu->actions()[index], texts) == ActionId::Delete) {
+	const auto &items = menu->items();
+	for (auto index = 0; index != int(items.size()); ++index) {
+		if (ActionOf(items[index].get(), texts) == ActionId::Delete) {
 			return index;
 		}
 	}
-	return int(menu->actions().size());
+	return int(items.size());
 }
 
-void Tag(QAction *action, ActionId id) {
+void Tag(Ui::Menu::ItemBase *action, ActionId id) {
 	Expects(action != nullptr);
 	action->setProperty(kActionIdProperty, static_cast<int>(id));
 }
@@ -114,9 +114,9 @@ void Apply(
 		& Qt::AltModifier) != 0;
 	auto removedUpstreamAction = false;
 	const auto texts = CollectUpstreamTexts();
-	for (auto index = int(menu->actions().size()); index != 0;) {
+	for (auto index = int(menu->items().size()); index != 0;) {
 		--index;
-		const auto id = ActionOf(menu->actions()[index], texts);
+		const auto id = ActionOf(menu->items()[index].get(), texts);
 		if (id && !Visible(ReadVisibility(config, *id), optionHeld)) {
 			removedUpstreamAction |= (*id < ActionId::Repeat);
 			menu->removeAction(index);
@@ -126,8 +126,8 @@ void Apply(
 		return;
 	}
 	auto previousSeparator = true;
-	for (auto index = 0; index != int(menu->actions().size());) {
-		const auto separator = menu->actions()[index]->isSeparator();
+	for (auto index = 0; index != int(menu->items().size());) {
+		const auto separator = menu->items()[index]->isSeparator();
 		if (separator && previousSeparator) {
 			menu->removeAction(index);
 		} else {
@@ -135,8 +135,8 @@ void Apply(
 			++index;
 		}
 	}
-	if (!menu->actions().empty() && menu->actions().back()->isSeparator()) {
-		menu->removeAction(int(menu->actions().size()) - 1);
+	if (!menu->items().empty() && menu->items().back()->isSeparator()) {
+		menu->removeAction(int(menu->items().size()) - 1);
 	}
 }
 

@@ -117,6 +117,7 @@ struct GiftUpdate {
 	Data::SavedStarGiftId id;
 	QString slug;
 	Action action = {};
+	bool listingChanged = false;
 };
 struct GiftsUpdate {
 	not_null<PeerData*> peer;
@@ -417,6 +418,7 @@ public:
 	void requestViewRepaint(not_null<const ViewElement*> view, QRect r = QRect());
 	[[nodiscard]] rpl::producer<RequestViewRepaint> viewRepaintRequest() const;
 	void requestItemResize(not_null<const HistoryItem*> item);
+	void requestVoiceMessagesResize();
 	[[nodiscard]] rpl::producer<not_null<const HistoryItem*>> itemResizeRequest() const;
 	void requestViewResize(not_null<ViewElement*> view);
 	[[nodiscard]] rpl::producer<not_null<ViewElement*>> viewResizeRequest() const;

@@ -32,11 +32,11 @@ void InsertAction(
 		Fn<void()> callback,
 		const style::icon *icon,
 		Menu::ActionId id) {
-	const auto action = Ui::Menu::CreateAction(menu, text, std::move(callback));
 	auto widget = base::make_unique_q<Ui::Menu::Action>(
 		menu->menu(),
 		menu->menu()->st(),
-		action,
+		text,
+		std::move(callback),
 		icon,
 		icon);
 	Menu::Tag(

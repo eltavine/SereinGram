@@ -40,7 +40,7 @@ def patch(text, arch):
     if text.count(RUST_STAGE) != 1:
         raise PatchError("the combined Rust stage changed")
     rust = text.split(RUST_STAGE, 1)[1].split("\nFROM ", 1)[0]
-    if "--target " in rust or "target/release/libtdesktop_rust.a" not in rust:
+    if "--target " in rust or "/release/libtdesktop_rust.a" not in rust:
         raise PatchError("the combined Rust stage no longer uses the native target")
     if text.count(RNNOISE_STAGE) != 1:
         raise PatchError("the rnnoise stage changed")

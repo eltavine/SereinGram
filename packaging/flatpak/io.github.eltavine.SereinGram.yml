@@ -219,17 +219,17 @@ modules:
       - -DINPUT_openssl=linked
     sources:
       - type: archive
-        url: https://download.qt.io/archive/qt/6.11/6.11.2/single/qt-everywhere-src-6.11.2.tar.xz
+        url: https://download.qt.io/archive/qt/6.12/6.12.0/single/qt-everywhere-src-6.12.0.tar.xz
         mirror-urls:
-          - https://master.qt.io/archive/qt/6.11/6.11.2/single/qt-everywhere-src-6.11.2.tar.xz
-          - https://ftp.fau.de/qtproject/archive/qt/6.11/6.11.2/single/qt-everywhere-src-6.11.2.tar.xz
-          - https://mirrors.ocf.berkeley.edu/qt/archive/qt/6.11/6.11.2/single/qt-everywhere-src-6.11.2.tar.xz
-          - https://mirror.accum.se/mirror/qt.io/qtproject/archive/qt/6.11/6.11.2/single/qt-everywhere-src-6.11.2.tar.xz
-          - https://mirrors.dotsrc.org/qtproject/archive/qt/6.11/6.11.2/single/qt-everywhere-src-6.11.2.tar.xz
-        sha256: 6dcfbca271d76a6502741a2c0dc6fc98ef7dd0b7b4cfd0abcebb285a86a26f33
+          - https://master.qt.io/archive/qt/6.12/6.12.0/single/qt-everywhere-src-6.12.0.tar.xz
+          - https://ftp.fau.de/qtproject/archive/qt/6.12/6.12.0/single/qt-everywhere-src-6.12.0.tar.xz
+          - https://mirrors.ocf.berkeley.edu/qt/archive/qt/6.12/6.12.0/single/qt-everywhere-src-6.12.0.tar.xz
+          - https://mirror.accum.se/mirror/qt.io/qtproject/archive/qt/6.12/6.12.0/single/qt-everywhere-src-6.12.0.tar.xz
+          - https://mirrors.dotsrc.org/qtproject/archive/qt/6.12/6.12.0/single/qt-everywhere-src-6.12.0.tar.xz
+        sha256: 98ff4f44bac6ec3e1e62ee2a4316ae0e3d15badb015d753cc0268a20db52f165
       - type: git
         url: https://github.com/desktop-app/patches.git
-        commit: 23d349a3ff09dbc1fa8127ce39ba9223de0edf21
+        commit: cb0462cbe5e54f7db94d91a5986ecd32ce65943b
         dest: patches
       - type: shell
         commands:
@@ -247,7 +247,7 @@ modules:
     sources:
       - type: git
         url: https://github.com/desktop-app/tg_owt.git
-        commit: 020feec5c040fdae2cf752c2c2be62ddde7c236d
+        commit: a9aea5d1b0bb02a9646941906d671186e9b8bace
     cleanup:
       - '*'
 
@@ -273,9 +273,11 @@ modules:
         set -euo pipefail
         cd tdesktop_rust
         cargo build --offline --locked --release
-        mkdir -p $FLATPAK_DEST/lib $FLATPAK_DEST/include/tlottie $FLATPAK_DEST/include/wallet_engine
+        mkdir -p $FLATPAK_DEST/lib $FLATPAK_DEST/include/tlottie $FLATPAK_DEST/include/wallet_engine $FLATPAK_DEST/include/tinyasr $FLATPAK_DEST/include/tinylid
         objcopy --strip-debug target/release/libtdesktop_rust.a $FLATPAK_DEST/lib/libtdesktop_rust.a
         cp ../tlottie/include/tlottie.h $FLATPAK_DEST/include/tlottie/tlottie.h
+        cp ../tinyasr/include/tinyasr.h $FLATPAK_DEST/include/tinyasr/tinyasr.h
+        cp ../tinylid/include/tinylid.h $FLATPAK_DEST/include/tinylid/tinylid.h
         cargo run --locked --manifest-path ../wallet-engine/bindgen/cpp/bindgen/Cargo.toml -- \
           --library --out-dir $FLATPAK_DEST/include/wallet_engine \
           target/release/libtdesktop_rust.so
@@ -294,8 +296,16 @@ modules:
           - Cargo.lock
           - bindgen/cpp/Cargo.lock
       - type: git
+        dest: tinyasr
+        url: https://github.com/dkaraush/tinyasr.git
+        commit: e034289132667fa8e87dd8d474a4dc59d447b2dc
+      - type: git
+        dest: tinylid
+        url: https://github.com/dkaraush/tinylid.git
+        commit: dc720ee2289ff0cbf5959a888294be1b928ac072
+      - type: git
         url: https://github.com/desktop-app/patches.git
-        commit: 23d349a3ff09dbc1fa8127ce39ba9223de0edf21
+        commit: cb0462cbe5e54f7db94d91a5986ecd32ce65943b
         dest: patches
       - type: shell
         commands:

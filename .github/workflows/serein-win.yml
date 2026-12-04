@@ -93,7 +93,6 @@ jobs:
       fail-fast: false
       matrix:
         arch: ${{ fromJSON(format('["{0}"]', inputs.arch || 'x64')) }}
-        qt: [qt6]
 
     env:
       # Not CONFIG: MSYS2's pacman-key reads that variable as its config file.
@@ -165,13 +164,6 @@ jobs:
           ref: ${{ inputs.ref }}
           submodules: recursive
           path: ${{ env.TBUILD }}\${{ env.REPO_NAME }}
-
-      - name: Apply the upstream dav1d MSVC fix.
-        shell: bash
-        run: |
-          prepare="$TBUILD/$REPO_NAME/$PREPARE_PATH"
-          test "$(sed -n '/^    cd dav1d\r\?$/p' "$prepare" | wc -l)" -eq 1
-          sed -i '/^    cd dav1d\r\?$/a\    git fetch origin a34e0685b9111b9eb1d7835ea7bea5b425dced73\n    git cherry-pick --no-commit FETCH_HEAD' "$prepare"
 
       - name: First set up.
         shell: bash
@@ -250,10 +242,10 @@ jobs:
           path: |
             ${{ env.LibrariesPath }}\[qQ]t[_-]*
             ${{ env.LibrariesPath }}\cache_keys\[qQ]t[_-]*
-          key: ${{ runner.OS }}-${{ matrix.arch }}-${{ matrix.qt }}-v3-${{ env.CACHE_KEY }}
+          key: ${{ runner.OS }}-${{ matrix.arch }}-qt6-v3-${{ env.CACHE_KEY }}
           restore-keys: |
-            ${{ runner.OS }}-${{ matrix.arch }}-${{ matrix.qt }}-v3-
-            ${{ runner.OS }}-${{ matrix.arch }}-${{ matrix.qt }}-v2-
+            ${{ runner.OS }}-${{ matrix.arch }}-qt6-v3-
+            ${{ runner.OS }}-${{ matrix.arch }}-qt6-v2-
 
       # Remove once upstream prepare.py stops requesting mingw-w64-x86_64-diffutils.
       - name: Replace the removed MSYS2 diffutils package.
@@ -275,7 +267,7 @@ jobs:
         env:
           CARGO_INCREMENTAL: '0'
         run: |
-          %TBUILD%\%REPO_NAME%\Telegram\build\prepare\win.bat silent ${{ matrix.qt }}
+          %TBUILD%\%REPO_NAME%\Telegram\build\prepare\win.bat silent
 
       - name: Save the ThirdParty cache.
         if: ${{ !inputs.no_cache && env.SAVE_CACHE == 'true' && steps.cache-third-party.outputs.cache-hit != 'true' }}
@@ -311,7 +303,7 @@ jobs:
 
       - name: Free up some disk space.
         shell: bash
-        run: find "$LibrariesPath" '(' '(' ! '(' -name '*.lib' -o -name '*.a' -o -name '*.exe' -o -name '*.h' -o -name '*.hpp' -o -name '*.inc' -o -name '*.cmake' -o -name '*.pc' -o -path '*/include/*' -o -path '*/objects-*' -o -path '*/cache_keys/*' -o -path '*/patches/*' -o -path '*/wallet_engine/*' -o '(' '(' -path '*/tlottie/*' -o -path '*/wallet-engine/*' -o -path '*/tdesktop_rust/*' ')' ! -path '*/target/*' ')' -o -path '*/nv-codec-headers/*' ')' -type f ')' -o -empty ')' -delete
+        run: find "$LibrariesPath" '(' '(' ! '(' -name '*.lib' -o -name '*.a' -o -name '*.exe' -o -name '*.h' -o -name '*.hpp' -o -name '*.inc' -o -name '*.cmake' -o -name '*.pc' -o -path '*/include/*' -o -path '*/objects-*' -o -path '*/cache_keys/*' -o -path '*/patches/*' -o -path '*/wallet_engine/*' -o '(' '(' -path '*/tlottie/*' -o -path '*/wallet-engine/*' -o -path '*/tinyasr/*' -o -path '*/tinylid/*' -o -path '*/tdesktop_rust/*' ')' ! -path '*/target/*' ')' -o -path '*/nv-codec-headers/*' ')' -type f ')' -o -empty ')' -delete
 
       # Saved after the cleanup, like upstream's post-job save, to leave build trees out.
       - name: Save the libraries cache.
@@ -351,7 +343,6 @@ jobs:
 
           call configure.bat ^
           %TDESKTOP_BUILD_ARCH% ^
-          ${{ matrix.qt }} ^
           %TDESKTOP_BUILD_API% ^
           %TDESKTOP_BUILD_INFO% ^
           -D CMAKE_CONFIGURATION_TYPES=%BUILD_CONFIG% ^

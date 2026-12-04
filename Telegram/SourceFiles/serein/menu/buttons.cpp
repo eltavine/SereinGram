@@ -82,14 +82,15 @@ void InsertButtonDataAction(
 	if (entries.empty()) {
 		return;
 	}
-	const auto action = Ui::Menu::CreateAction(menu,
+	auto widget = base::make_unique_q<Ui::Menu::Action>(
+		menu->menu(),
+		menu->menu()->st(),
 		tr::lng_serein_menu_button_data(tr::now),
 		crl::guard(controller, [=] {
 			controller->show(Box(ButtonDataBox, entries));
-		}));
-	auto widget = base::make_unique_q<Ui::Menu::Action>(
-		menu->menu(), menu->menu()->st(), action,
-		&st::menuIconCopy, &st::menuIconCopy);
+		}),
+		&st::menuIconCopy,
+		&st::menuIconCopy);
 	Tag(menu->insertAction(DeleteActionIndex(menu), std::move(widget)),
 		ActionId::ButtonData);
 }

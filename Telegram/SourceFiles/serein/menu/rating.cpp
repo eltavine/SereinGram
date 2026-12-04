@@ -52,8 +52,9 @@ void SendRating(
 }
 
 [[nodiscard]] int InsertPosition(not_null<Ui::PopupMenu*> menu) {
-	for (auto index = 0; index != int(menu->actions().size()); ++index) {
-		const auto value = menu->actions()[index]->property(kActionIdProperty);
+	const auto &items = menu->items();
+	for (auto index = 0; index != int(items.size()); ++index) {
+		const auto value = items[index]->property(kActionIdProperty);
 		if (value.isValid() && value.toInt() == int(ActionId::Reply)) {
 			return index + 1;
 		}
@@ -91,15 +92,16 @@ void InsertQuickRatingActions(
 		const auto callback = crl::guard(controller, [=] {
 			SendRating(controller, itemId, text);
 		});
-		const auto action = Ui::Menu::CreateAction(
-			menu,
-			Label(text),
-			callback);
 		const auto icon = (id == ActionId::QuickRatingFirst)
 			? &st::menuIconLike
 			: &st::menuIconReply;
 		auto widget = base::make_unique_q<Ui::Menu::Action>(
-			menu->menu(), menu->menu()->st(), action, icon, icon);
+			menu->menu(),
+			menu->menu()->st(),
+			Label(text),
+			callback,
+			icon,
+			icon);
 		Tag(menu->insertAction(position++, std::move(widget)), id);
 	}
 }

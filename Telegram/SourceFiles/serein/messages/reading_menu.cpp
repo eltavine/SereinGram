@@ -39,15 +39,17 @@ void InsertReadingAction(
 	const auto title = item->sereinOriginalShown()
 		? tr::lng_serein_reading_apply(tr::now)
 		: tr::lng_serein_reading_original(tr::now);
-	const auto action = Ui::Menu::CreateAction(menu, title,
+	auto widget = base::make_unique_q<Ui::Menu::Action>(
+		menu->menu(),
+		menu->menu()->st(),
+		title,
 		crl::guard(controller, [=] {
 			if (const auto current = session->message(id)) {
 				current->sereinToggleOriginalShown();
 			}
-		}));
-	auto widget = base::make_unique_q<Ui::Menu::Action>(
-		menu->menu(), menu->menu()->st(), action,
-		&st::menuIconTranslate, &st::menuIconTranslate);
+		}),
+		&st::menuIconTranslate,
+		&st::menuIconTranslate);
 	Menu::Tag(
 		menu->insertAction(Menu::DeleteActionIndex(menu), std::move(widget)),
 		Menu::ActionId::Reading);

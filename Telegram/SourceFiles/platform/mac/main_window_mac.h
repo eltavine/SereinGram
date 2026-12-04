@@ -13,6 +13,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include <QtCore/QTimer>
 
+class PeerData;
+
 namespace Platform {
 
 class MainWindow : public Window::MainWindow {
@@ -26,6 +28,7 @@ public:
 	~MainWindow();
 
 	void updateWindowIcon() override;
+	void setDialogTitle(const QString &text, PeerData *peer);
 
 	rpl::producer<QPoint> globalForceClicks() override {
 		return _forceClicks.events();
@@ -51,6 +54,7 @@ private:
 		qintptr *result) override;
 
 	void hideAndDeactivate();
+	void showTitleContextMenu(QPoint position);
 	void updateDockCounter();
 
 	std::unique_ptr<Private> _private;
@@ -69,7 +73,5 @@ private:
 [[nodiscard]] int32 ScreenNameChecksum(const QScreen *screen);
 
 [[nodiscard]] QString ScreenDisplayLabel(const QScreen *screen);
-
-[[nodiscard]] QRect ScreenAvailableGeometry(const QScreen *screen);
 
 } // namespace Platform

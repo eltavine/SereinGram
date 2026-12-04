@@ -65,14 +65,15 @@ QString Details(HistoryItem *item) {
 }
 
 int InsertPosition(not_null<Ui::PopupMenu*> menu) {
-	for (auto index = 0; index != int(menu->actions().size()); ++index) {
-		const auto value = menu->actions()[index]->property(kActionIdProperty);
+	const auto &items = menu->items();
+	for (auto index = 0; index != int(items.size()); ++index) {
+		const auto value = items[index]->property(kActionIdProperty);
 		if (value.isValid()
 			&& value.toInt() == static_cast<int>(ActionId::Delete)) {
 			return index;
 		}
 	}
-	return int(menu->actions().size());
+	return int(items.size());
 }
 
 } // namespace
@@ -85,7 +86,9 @@ void InsertMediaInfoAction(
 		return;
 	}
 	const auto itemId = item->fullId();
-	const auto action = Ui::Menu::CreateAction(menu,
+	auto widget = base::make_unique_q<Ui::Menu::Action>(
+		menu->menu(),
+		menu->menu()->st(),
 		tr::lng_serein_menu_media_info(tr::now),
 		crl::guard(controller, [=] {
 			const auto current = controller->session().data().message(itemId);
@@ -100,10 +103,9 @@ void InsertMediaInfoAction(
 				label->setSelectable(true);
 				box->addButton(tr::lng_close(), [=] { box->closeBox(); });
 			}));
-		}));
-	auto widget = base::make_unique_q<Ui::Menu::Action>(
-		menu->menu(), menu->menu()->st(), action,
-		&st::menuIconInfo, &st::menuIconInfo);
+		}),
+		&st::menuIconInfo,
+		&st::menuIconInfo);
 	Tag(menu->insertAction(InsertPosition(menu), std::move(widget)),
 		ActionId::MediaInfo);
 }

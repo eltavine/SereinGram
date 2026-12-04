@@ -29,17 +29,18 @@ void InsertReadUntilHereAction(
 		return;
 	}
 	const auto itemId = item->fullId();
-	const auto action = Ui::Menu::CreateAction(menu,
+	auto widget = base::make_unique_q<Ui::Menu::Action>(
+		menu->menu(),
+		menu->menu()->st(),
 		tr::lng_serein_menu_read_until_here(tr::now),
 		crl::guard(controller, [=] {
 			if (const auto current = session->data().message(itemId)) {
 				const auto forced = Hooks::ForcedReadReceipt();
 				session->data().histories().readInboxTill(current);
 			}
-		}));
-	auto widget = base::make_unique_q<Ui::Menu::Action>(
-		menu->menu(), menu->menu()->st(), action,
-		&st::menuIconMarkRead, &st::menuIconMarkRead);
+		}),
+		&st::menuIconMarkRead,
+		&st::menuIconMarkRead);
 	Menu::Tag(
 		menu->insertAction(Menu::DeleteActionIndex(menu), std::move(widget)),
 		Menu::ActionId::ReadUntilHere);

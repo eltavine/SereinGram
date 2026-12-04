@@ -104,7 +104,7 @@ void ChooseTime(
 }
 
 [[nodiscard]] int InsertPosition(not_null<Ui::PopupMenu*> menu) {
-	const auto &actions = menu->actions();
+	const auto &actions = menu->items();
 	auto afterRepeat = -1;
 	auto beforeDelete = -1;
 	for (auto index = 0; index != int(actions.size()); ++index) {
@@ -138,14 +138,11 @@ void InsertReminderAction(
 		return;
 	}
 	const auto itemId = item->fullId();
-	const auto action = Ui::Menu::CreateAction(
-		menu,
-		tr::lng_context_set_reminder(tr::now),
-		crl::guard(controller, [=] { ChooseTime(controller, itemId); }));
 	auto widget = base::make_unique_q<Ui::Menu::Action>(
 		menu->menu(),
 		menu->menu()->st(),
-		action,
+		tr::lng_context_set_reminder(tr::now),
+		crl::guard(controller, [=] { ChooseTime(controller, itemId); }),
 		&st::menuIconNotifications,
 		&st::menuIconNotifications);
 	Tag(

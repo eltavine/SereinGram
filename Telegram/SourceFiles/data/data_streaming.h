@@ -57,6 +57,11 @@ public:
 	void keepAlive(not_null<PhotoData*> photo);
 	void clearCache(not_null<DocumentData*> document);
 
+	void forgetFailed(
+		not_null<DocumentData*> document,
+		not_null<const Document*> shared,
+		not_null<const Reader*> reader);
+
 private:
 	void clearKeptAlive();
 

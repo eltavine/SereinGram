@@ -633,10 +633,13 @@ command, environment, exit-code, log, artifact and control evidence.
 - On macOS, a locked graphical session disables external UI driving only. Launch `EXE` normally,
   run the in-binary overlay flow, collect its logs and widget/window grabs, assess them, and clean up.
   Do not try to unlock the session and do not return BLOCKED because the lock screen is present.
-- Build with `BUILD`. A single changed TU compiles fast; only the overlay-touched files + link
+- Build with `BUILD`, which runs the build-reservation wait first (`AGENTS.md`
+  "### Build Commands"). A single changed TU compiles fast; only the overlay-touched files + link
   rebuild between rounds. On Windows, run the shared exact-path proactive cleanup before every
-  build. If the build reports `LNK1104`, `C1041`, access denied, or file in use, follow
-  `.agents/shared/build-lock-recovery.md` and retry within its bounded budget.
+  build. If the build exits nonzero or its complete output holds any
+  `(error|fatal error) (C|LNK|MSB)[0-9]+` line, even under exit 0, recover it through
+  `.agents/shared/build-lock-recovery.md` before the next build (its failed compile objects, and
+  any `LNK1104`, `C1041`, access denied, or file in use lock) and retry within its bounded budget.
 - **Codegen does not track resource mtimes.** If the task changed only a resource the style codegen
   consumes (an icon `.svg`, etc.) without touching a `.style`, an incremental build will NOT re-pack
   it and the binary keeps the OLD asset. Before building such a task force regeneration — touch the
@@ -934,9 +937,96 @@ command, environment, exit-code, log, artifact and control evidence.
     main executable is a script runs as its interpreter (`/bin/sh`), whose path never matches, so
     neither it nor its children are discovered and their CPU counts as other load. Every launch
     whose wall-clock timing is compared against another launch uses `--host-load`, and the assessor
-    reads its `wait`, its `trace` and the series' `top` contributors, and on macOS
-    `unattributed_percent`, before counting it; whether a loaded launch counts stays the assessor's
-    judgement.
+    reads its `wait`, its `trace`, its `build_reservation` (Build reservation, below) and the
+    series' `top` contributors, and on macOS `unattributed_percent`, before counting it; whether a
+    loaded launch counts stays the assessor's judgement.
+  - **Build reservation.** A timing campaign keeps other checkouts' new builds out of a leg with
+    one build reservation per leg. Build what the leg needs first (the holder's own builds wait
+    too), then take it with `workspace.py build-reserve --seconds <seconds>` immediately before
+    the leg's first quiet gate (the campaign's own hold, if any, then `test-run --host-load`),
+    sized for every gate plus the run, for example `--host-load-max` plus `--deadline`, and
+    release it with `workspace.py build-release` as soon as `test-run` returns, whatever its
+    outcome. `--seconds` must be a positive finite number (anything else is refused with no state
+    touched), and at most 1200 s is granted: a longer request is capped, not refused. The take
+    prints `capped`, `requested_seconds`, `max_seconds`, `path` and the granted `reservation`
+    (`holder`, the taking checkout's absolute path; `taken_epoch`, Unix seconds, for reading only;
+    `seconds`), the same three fields the release and launch reports show. Its expiry counts
+    elapsed time since the take on the host's current boot (the stored record keeps that boot's
+    identity and the elapsed-clock reading beside those fields), so a wall-clock step neither
+    revives nor ends it, and a reboot ends it. A take is refused, naming the holder and the time
+    left, while any unexpired build reservation is held, this checkout's own included, so release
+    one leg's before taking the next; an expired one is replaced. The holder's checkout directory
+    releases it through any path alias (another letter case on a case-insensitive volume, say);
+    a release from another checkout, or one whose holder directory cannot be checked, is refused
+    and the build reservation kept. A release reports `released: false` (`reservation` `null`)
+    when none is held, so a cleanup path can always run it; one nobody releases, its holder gone
+    included, ends at its expiry. A take or release that cannot read the boot identity or elapsed
+    clock it needs fails with nothing written or removed. It is advisory: nothing is stopped,
+    paused or reprioritised, a build already running when it is taken runs on, and the host-load
+    wait still waits for that build. It works because every documented build step runs
+    `workspace.py build-wait` first (`AGENTS.md` "### Build Commands"), which waits at most until
+    the build reservation it saw is released or expires, and never for a later one. With
+    `--host-load`, `test-run` reads it once, after the gates and right before the launch, and adds
+    `build_reservation`: `held`, `reservation` (as in the take report, or `null`),
+    `remaining_seconds` it still covered at the launch, and `error` (`<Type>: <message>` for an
+    unreadable or malformed state, or a boot identity or elapsed clock that cannot be read, which
+    reads as not held). With none held it records `held: false`; without `--host-load` the key is
+    absent, not `null`. The assessor compares `remaining_seconds` with the run's
+    `duration_seconds`, since a run that outlasts it was uncovered for the rest, and reads the
+    host-load trace for builds and other load that ran anyway. The state is
+    `.local/build-reservation.json` in the `ai-tdesktop` main worktree the queue uses (the
+    checkout's sibling, or `AI_TDESKTOP_ROOT`), so every checkout of the host that shares that main
+    worktree sees it, whatever its folder or branch; a checkout outside that layout must export the
+    same `AI_TDESKTOP_ROOT` to its campaign and build commands. A Windows machine's build
+    reservation is the native Windows one: WSL builds on that machine wait on it through the
+    `TDESKTOP_WINDOWS_BUILD_WAIT` shim set up in `AGENTS.md` "### Build Commands", and a WSL
+    checkout without that setup is not held (the host-load wait and trace see its build as other
+    load, never as a build tool). It does not reach another machine, builds started outside the
+    workflow, or a checkout whose branch predates these commands.
+  - **Relaunched client (Windows).** `--keep-relaunched <seconds>` keeps a client the product
+    started again by itself (a `Core::Restart()` relaunch, or the client `Updater.exe` starts after
+    an install) alive for that many seconds after the exit `test-run` saw, instead of ending it in
+    the post-exit straggler kill; without the flag nothing changes, the report included. It reads
+    process start times on Windows only: a value that is not a positive finite number (zero,
+    negative, `inf`, `nan`), or the flag on any other host, is refused before SETUP with nothing
+    created, as a malformed `--env` value is. What it reads: the processes whose path is `EXE` (the
+    same `Win32_Process` `ExecutablePath` query as the straggler kills), each with its creation
+    time from one `NtQuerySystemInformation` process snapshot, the host load gate's reader (a pid
+    the query lists but the snapshot no longer does is left out of that reading). The first
+    reading comes at the exit, where the post-exit kill runs without the flag; each next one
+    follows a pause of at most half a second, and a reading takes about half a second, so they come
+    about once a second. A process that started after the launch (its creation time is later
+    than the moment `test-run` took right before starting `EXE`) is kept, whether it already ran at
+    the exit (`JustRelaunch` starts the new client while the old one is still quitting) or starts
+    during the bound (`Updater.exe` starts it after copying the files). Any other one, older than
+    the launch, is ended at once by pid and listed in `stragglers_killed_after`, which with the
+    flag never lists a kept client. The bound always runs to its end, also after every kept client
+    is gone, so a later relaunch cannot outlive `test-run`: the readings go on until one finishes
+    at or after the exit plus the bound, and then every process with that path, kept or not, is
+    ended by exact path. An interrupt or termination of `test-run` during the bound (SIGINT, as
+    from Ctrl-C, or SIGTERM) ends them the same way, through the path-scoped kill on abort; a
+    forced end of `test-run` itself (`taskkill /F`, `TerminateProcess`) runs neither kill, so run
+    `workspace.py test-cleanup --exe EXE` then (the next `test-run`'s pre-launch kill also ends
+    them). The flag adds the bound, and about a second for the last reading and the kill, after
+    the exit: size the command's timeout for `--deadline` plus the bound, or run it in the
+    background while a driver works with the kept client. A driver's `EXE -workdir <wd> -quit`
+    command is such a process too: it starts after the launch, so it is never killed as a
+    straggler, and it is listed when a reading sees it; a process that starts and ends between two
+    readings is never seen. The report adds `relaunched` only with the flag (without it the key is
+    absent, not `null`): `bound_seconds` echoes the bound; `clients` lists every kept process a
+    reading saw, by start time, each with `pid`, `started_seconds` and `exited_by_itself`; and
+    `ended_at_bound` lists every pid the bound's end ended (that kill adds nothing to
+    `stragglers_killed_after`). `started_seconds` is the start relative to the exit `test-run` saw,
+    which lags the real exit by up to half a second (its exit poll), so it is negative for a client
+    already running then, such as a `JustRelaunch` client; `exited_by_itself` is `true` when the
+    client was gone before the bound's end, for example after a `-quit`, and `false` when that end
+    ended it. With the flag the log, crash and dump readings are taken when the bound ends, so they
+    include whatever a kept client wrote by then; `duration_seconds` and the `--host-load` trace
+    still end at the launched client's exit. A kept client that the bound's end ended was killed
+    while running, so it leaves its non-empty `tdata/working` behind, which reads as
+    `crash_report_fresh` when it ran in the live folder, as a relaunched client the post-exit kill
+    ends without the flag does; one stopped with `-quit` inside the bound exits cleanly and removes
+    it (`CrashReports::Finish()`, `core/crash_reports.cpp`).
 
 ### Crashes & assertions (always launch the test binary with `-testagent`)
 

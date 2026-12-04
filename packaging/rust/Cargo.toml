@@ -11,6 +11,8 @@ crate-type = ["staticlib", "cdylib"]
 [dependencies]
 tlottie = { path = "../tlottie", features = ["c-api"] }
 wallet-engine = { path = "../wallet-engine" }
+tinyasr = { path = "../tinyasr", features = ["c-api"] }
+tinylid = { path = "../tinylid", features = ["c-api"] }
 
 [profile.release]
 opt-level = 3

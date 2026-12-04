@@ -96,9 +96,10 @@ void Run(
 }
 
 int InsertPosition(not_null<Ui::PopupMenu*> menu) {
-	for (auto index = int(menu->actions().size()); index != 0;) {
+	const auto &items = menu->items();
+	for (auto index = int(items.size()); index != 0;) {
 		--index;
-		const auto value = menu->actions()[index]->property(kActionIdProperty);
+		const auto value = items[index]->property(kActionIdProperty);
 		if (value.isValid()
 			&& value.toInt() == static_cast<int>(ActionId::Forward)) {
 			return index + 1;
@@ -131,11 +132,15 @@ void Insert(
 			Run(controller, itemId, id);
 		}
 	});
-	const auto action = Ui::Menu::CreateAction(menu, text, callback);
 	const auto icon = (id == ActionId::ForwardWithoutQuote)
 		? &st::menuIconForward : &st::menuIconRepeat;
 	auto widget = base::make_unique_q<Ui::Menu::Action>(
-		menu->menu(), menu->menu()->st(), action, icon, icon);
+		menu->menu(),
+		menu->menu()->st(),
+		text,
+		callback,
+		icon,
+		icon);
 	Tag(menu->insertAction(position, std::move(widget)), id);
 }
 

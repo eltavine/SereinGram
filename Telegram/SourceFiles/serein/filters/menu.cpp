@@ -42,7 +42,10 @@ void InsertAuthorAction(
 	const auto title = hidden
 		? tr::lng_serein_filter_author_show(tr::now)
 		: tr::lng_serein_filter_author_hide(tr::now);
-	const auto action = Ui::Menu::CreateAction(menu, title,
+	auto widget = base::make_unique_q<Ui::Menu::Action>(
+		menu->menu(),
+		menu->menu()->st(),
+		title,
 		crl::guard(controller, [=] {
 			auto updated = read();
 			if (!updated) {
@@ -62,13 +65,12 @@ void InsertAuthorAction(
 				return;
 			}
 			controller->showToast(tr::lng_serein_filter_menu_saved(tr::now));
-		}));
-	auto widget = base::make_unique_q<Ui::Menu::Action>(
-		menu->menu(), menu->menu()->st(), action,
-		&st::menuIconBlock, &st::menuIconBlock);
-	auto position = int(menu->actions().size());
+		}),
+		&st::menuIconBlock,
+		&st::menuIconBlock);
+	auto position = int(menu->items().size());
 	for (auto index = 0; index != position; ++index) {
-		const auto tag = menu->actions()[index]->property("sereinMenuActionId");
+		const auto tag = menu->items()[index]->property("sereinMenuActionId");
 		if (tag.isValid() && tag.toInt() == int(Menu::ActionId::Delete)) {
 			position = index;
 			break;

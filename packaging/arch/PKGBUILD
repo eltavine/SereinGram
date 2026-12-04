@@ -9,7 +9,9 @@ _repo=SereinGram
 _td_commit=51743dfd01dff6179e2d8f7095729caa4e2222e9
 _tlottie_commit=92df98dc209bc39b1e567ec74a8c86a0af5239de
 _wallet_engine_commit=e59e0d89d7ee90c388bf36e3334c5b276f396697
-_patches_commit=23d349a3ff09dbc1fa8127ce39ba9223de0edf21
+_tinyasr_commit=e034289132667fa8e87dd8d474a4dc59d447b2dc
+_tinylid_commit=dc720ee2289ff0cbf5959a888294be1b928ac072
+_patches_commit=cb0462cbe5e54f7db94d91a5986ecd32ce65943b
 pkgver=7.3.3.r0.g0000000
 pkgrel=1
 pkgdesc='Telegram Desktop based client with optional privacy and customization features'
@@ -90,9 +92,13 @@ source=(
   "td::git+https://github.com/tdlib/td.git#commit=$_td_commit"
   "tlottie::git+https://github.com/dkaraush/tlottie.git#commit=$_tlottie_commit"
   "wallet-engine::git+https://github.com/i582/wallet-engine.git#commit=$_wallet_engine_commit"
+  "tinyasr::git+https://github.com/dkaraush/tinyasr.git#commit=$_tinyasr_commit"
+  "tinylid::git+https://github.com/dkaraush/tinylid.git#commit=$_tinylid_commit"
   "patches::git+https://github.com/desktop-app/patches.git#commit=$_patches_commit"
 )
 sha256sums=('SKIP'
+            'SKIP'
+            'SKIP'
             'SKIP'
             'SKIP'
             'SKIP'
@@ -147,6 +153,8 @@ build() {
   local rust_prefix="$srcdir/tdesktop_rust/install"
   install -Dm644 tdesktop_rust/target/release/libtdesktop_rust.a "$rust_prefix/lib/libtdesktop_rust.a"
   install -Dm644 tlottie/include/tlottie.h "$rust_prefix/include/tlottie/tlottie.h"
+  install -Dm644 tinyasr/include/tinyasr.h "$rust_prefix/include/tinyasr/tinyasr.h"
+  install -Dm644 tinylid/include/tinylid.h "$rust_prefix/include/tinylid/tinylid.h"
   (
     cd tdesktop_rust
     CARGO_NET_OFFLINE=true cargo run --offline --locked \
