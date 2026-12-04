@@ -330,6 +330,7 @@ modules:
       cflags: -fpch-preprocess
       cxxflags: -fpch-preprocess
       env:
+        CARGO_HOME: /run/build/sereingram/cargo
         CCACHE_SLOPPINESS: pch_defines,time_macros
     sources:
       - type: dir
@@ -339,5 +340,6 @@ modules:
           - .git
           - flatpak-build
           - out
+      - twidget-rust-cargo-sources.json
     cleanup:
       - /share/icons/hicolor/512x512@2

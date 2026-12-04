@@ -107,6 +107,12 @@ stdenv.mkDerivation {
     tar xf ${walletEngine} --strip-components=1 -C wallet-engine
     git -C wallet-engine apply ${walletPatch}
     cp -r ${tinyasr}/. tinyasr
+    chmod -R u+w tinyasr
+    # nixpkgs' pinned rustc/LLVM pair disagrees on llvm.x86.avx512.vpdpbusd.512.
+    # Route VNNI dispatch to AVX2 so x86_64 builds cleanly without vpdpbusd intrinsics.
+    sed -i -e 's/_mm256_dpbusd_avx_epi32(acc, w, a)/unreachable!()/g' \
+      -e '/super::IntX86::Avx512Vnni => {/,/super::IntX86::AvxVnni => drive!(dvnni, "avxvnni,avx2,fma", int256, true, 4),/c\            super::IntX86::Avx512Vnni | super::IntX86::AvxVnni => drive!(d256_vnni, "avx2,fma", int256, false, 4),' \
+      tinyasr/src/kernels.rs
     tar xf ${tinylid} --strip-components=1 -C tinylid
     cp -r ${../rust} tdesktop_rust
     chmod -R u+w tdesktop_rust

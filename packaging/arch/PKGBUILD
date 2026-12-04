@@ -7,6 +7,7 @@
 pkgname=sereingram-desktop-git
 _repo=SereinGram
 _td_commit=51743dfd01dff6179e2d8f7095729caa4e2222e9
+_tg_owt_commit=a9aea5d1b0bb02a9646941906d671186e9b8bace
 _tlottie_commit=92df98dc209bc39b1e567ec74a8c86a0af5239de
 _wallet_engine_commit=e59e0d89d7ee90c388bf36e3334c5b276f396697
 _tinyasr_commit=e034289132667fa8e87dd8d474a4dc59d447b2dc
@@ -69,7 +70,9 @@ makedepends=(
   'glib2-devel'
   'gobject-introspection'
   'gperf'
-  'libtg_owt'
+  'libdrm'
+  'libxrender'
+  'mesa'
   'microsoft-gsl'
   'ninja'
   'python'
@@ -90,6 +93,7 @@ conflicts=('sereingram-desktop')
 source=(
   "$_repo::git+https://github.com/eltavine/SereinGram.git#branch=develop"
   "td::git+https://github.com/tdlib/td.git#commit=$_td_commit"
+  "tg_owt::git+https://github.com/desktop-app/tg_owt.git#commit=$_tg_owt_commit"
   "tlottie::git+https://github.com/dkaraush/tlottie.git#commit=$_tlottie_commit"
   "wallet-engine::git+https://github.com/i582/wallet-engine.git#commit=$_wallet_engine_commit"
   "tinyasr::git+https://github.com/dkaraush/tinyasr.git#commit=$_tinyasr_commit"
@@ -97,6 +101,7 @@ source=(
   "patches::git+https://github.com/desktop-app/patches.git#commit=$_patches_commit"
 )
 sha256sums=('SKIP'
+            'SKIP'
             'SKIP'
             'SKIP'
             'SKIP'
@@ -115,11 +120,13 @@ pkgver() {
 prepare() {
   cd "$_repo"
   git submodule update --init --recursive --depth 1 --jobs 8
+  git -C "$srcdir/tg_owt" submodule update --init --recursive --depth 1 --jobs 8
   git -C "$srcdir/wallet-engine" apply "$srcdir/patches/wallet-engine.patch"
   mkdir -p "$srcdir/tdesktop_rust"
   cp -r packaging/rust/. "$srcdir/tdesktop_rust/"
   cargo fetch --locked --manifest-path "$srcdir/tdesktop_rust/Cargo.toml"
   cargo fetch --locked --manifest-path "$srcdir/wallet-engine/bindgen/cpp/bindgen/Cargo.toml"
+  cargo fetch --locked --manifest-path "$srcdir/$_repo/Telegram/ThirdParty/twidget/rust/Cargo.toml"
 }
 
 build() {
@@ -149,6 +156,14 @@ build() {
   cmake --build td/build
   cmake --install td/build
 
+  cmake -S tg_owt -B tg_owt/build -G Ninja \
+    -DCMAKE_BUILD_TYPE=None \
+    -DCMAKE_INSTALL_PREFIX="$srcdir/tg_owt/install" \
+    -DBUILD_SHARED_LIBS=OFF \
+    -Wno-dev
+  cmake --build tg_owt/build
+  cmake --install tg_owt/build
+
   cargo build --offline --locked --release --manifest-path tdesktop_rust/Cargo.toml
   local rust_prefix="$srcdir/tdesktop_rust/install"
   install -Dm644 tdesktop_rust/target/release/libtdesktop_rust.a "$rust_prefix/lib/libtdesktop_rust.a"
@@ -167,7 +182,8 @@ build() {
     -DCMAKE_BUILD_TYPE=None \
     -DCMAKE_INSTALL_PREFIX=/usr \
     -Dtde2e_DIR="$srcdir/td/install/lib/cmake/tde2e" \
-    -DCMAKE_PREFIX_PATH="$rust_prefix" \
+    -Dtg_owt_DIR="$srcdir/tg_owt/install/lib/cmake/tg_owt" \
+    -DCMAKE_PREFIX_PATH="$rust_prefix;$srcdir/tg_owt/install" \
     "${credentials[@]}" \
     "${published[@]}"
   cmake --build build

@@ -6,6 +6,10 @@
   lib,
   stdenv,
   callPackage,
+  fetchurl,
+  runCommand,
+  cargo,
+  rustc,
   telegram-desktop,
   pango,
   src,
@@ -17,6 +21,28 @@
 
 let
   rustLibraries = callPackage ./tdesktop-rust.nix { };
+  tgOwt = callPackage ./tg-owt.nix { };
+  twidgetSources = builtins.fromJSON (builtins.readFile ../flatpak/twidget-rust-cargo-sources.json);
+  twidgetVendor = runCommand "twidget-rust-vendor" { } (
+    lib.concatMapStringsSep "\n" (
+      source:
+      if source.type == "archive" then
+        let
+          archive = fetchurl { inherit (source) url sha256; };
+        in
+        ''
+          mkdir -p "$out/${source.dest}"
+          tar xf ${archive} --strip-components=1 -C "$out/${source.dest}"
+        ''
+      else if source.type == "inline" then
+        ''
+          mkdir -p "$out/${source.dest}"
+          cp ${builtins.toFile source.dest-filename source.contents} "$out/${source.dest}/${source.dest-filename}"
+        ''
+      else
+        throw "Unsupported Cargo source type: ${source.type}"
+    ) twidgetSources
+  );
   versionLines = lib.splitString "\n" (builtins.readFile (src + "/Telegram/build/version"));
   versionLine = lib.findFirst (lib.hasPrefix "AppVersionStr ") "AppVersionStr 0" versionLines;
 
@@ -29,12 +55,18 @@ let
     else
       lib.optionals testCredentials [ (lib.cmakeBool "TDESKTOP_API_TEST" true) ];
 
-  unwrapped = telegram-desktop.unwrapped.overrideAttrs (
+  unwrappedBase = telegram-desktop.unwrapped.override { tg_owt = tgOwt; };
+  unwrapped = unwrappedBase.overrideAttrs (
     finalAttrs: previousAttrs: {
       pname = "sereingram-unwrapped";
       version =
         if version != null then version else lib.trim (lib.removePrefix "AppVersionStr" versionLine);
       inherit src;
+
+      nativeBuildInputs = previousAttrs.nativeBuildInputs ++ [
+        cargo
+        rustc
+      ];
 
       # The upstream recipe adds these two for its own package name only.
       buildInputs =
@@ -47,6 +79,17 @@ let
 
       preConfigure =
         (previousAttrs.preConfigure or "")
+        + ''
+          export CARGO_HOME="$TMPDIR/twidget-cargo-home"
+          export CARGO_NET_OFFLINE=true
+          mkdir -p "$CARGO_HOME"
+          cat > "$CARGO_HOME/config.toml" <<EOF
+          [source.crates-io]
+          replace-with = "vendored-sources"
+          [source.vendored-sources]
+          directory = "${twidgetVendor}/cargo/vendor"
+          EOF
+        ''
         + lib.optionalString (credentials == [ ]) ''
           echo "SereinGram never ships the official Telegram API credentials." >&2
           echo "Override apiId and apiHash with your own pair from https://my.telegram.org," >&2
