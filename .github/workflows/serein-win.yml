@@ -168,9 +168,22 @@ jobs:
       - name: Apply the upstream dav1d MSVC fix.
         shell: bash
         run: |
-          prepare="$TBUILD/$REPO_NAME/$PREPARE_PATH"
-          test "$(sed -n '/^    set FILE=cross-file\.txt\r\?$/p' "$prepare" | wc -l)" -eq 1
-          sed -i '/^    set FILE=cross-file\.txt\r\?$/a\    git fetch origin a34e0685b9111b9eb1d7835ea7bea5b425dced73\n    git cherry-pick --no-commit FETCH_HEAD' "$prepare"
+          python - <<'PY'
+          import os
+          import pathlib
+
+          path = pathlib.Path(os.environ["TBUILD"]) / os.environ["REPO_NAME"] / os.environ["PREPARE_PATH"]
+          text = path.read_text(encoding="utf-8")
+          anchor = "    git revert --no-edit d503bb0ccaf104b2f13da0f092e09cc9411b3297\nwin:\n"
+          if text.count(anchor) != 1:
+              raise SystemExit(f"Expected one dav1d win anchor, found {text.count(anchor)}")
+          patch = (
+              anchor
+              + "    git fetch origin a34e0685b9111b9eb1d7835ea7bea5b425dced73\n"
+              + "    git cherry-pick --no-commit FETCH_HEAD\n"
+          )
+          path.write_text(text.replace(anchor, patch, 1), encoding="utf-8")
+          PY
 
       - name: First set up.
         shell: bash
